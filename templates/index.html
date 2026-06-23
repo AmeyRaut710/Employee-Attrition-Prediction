@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HR Employee Attrition & Analytics System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2><i class="fas fa-brain"></i> HR Analytics</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item disabled-nav" id="nav-dashboard"><i class="fas fa-chart-pie"></i> Dashboard</a>
+                <a href="#" class="nav-item active" id="nav-upload"><i class="fas fa-upload"></i> Upload Dataset</a>
+                <a href="#" class="nav-item disabled-nav" id="nav-directory"><i class="fas fa-users"></i> Directory</a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="export-dropdown disabled-nav" id="export-dropdown-container">
+                    <button class="btn primary-btn dropdown-toggle" id="export-menu-btn" style="width: 100%;"><i class="fas fa-download"></i> Export Reports</button>
+                    <div class="dropdown-menu" id="export-menu" style="display:none; position: absolute; bottom: 80px; left: 24px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; width: 202px; z-index: 100;">
+                        <button class="dropdown-item btn" id="export-attrition-btn" style="width: 100%; text-align: left; background: transparent; color: var(--text-main); border-radius: 0; border-bottom: 1px solid var(--border);">Employee Attrition</button>
+                        <button class="dropdown-item btn" id="export-dept-btn" style="width: 100%; text-align: left; background: transparent; color: var(--text-main); border-radius: 0; border-bottom: 1px solid var(--border);">Department Analysis</button>
+                        <button class="dropdown-item btn" id="export-overall-btn" style="width: 100%; text-align: left; background: transparent; color: var(--text-main); border-radius: 0;">Overall Analytics</button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content" id="printable-area">
+            <!-- Header -->
+            <header class="top-header">
+                <div class="search-bar">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="employee-search" placeholder="Search employees...">
+                </div>
+                <div class="user-profile">
+                    <span>Admin</span>
+                    <div class="avatar">A</div>
+                </div>
+            </header>
+
+            <!-- Dashboard View -->
+            <div id="dashboard-view" class="view-section" style="display: none;">
+                <h1 class="page-title">Analytics Dashboard</h1>
+                
+                <div class="card exec-summary-card" style="margin-bottom: 24px; background: linear-gradient(135deg, rgba(30, 41, 59, 0.8), rgba(59, 130, 246, 0.15)); border-left: 4px solid var(--primary);">
+                    <h3 style="margin-bottom: 12px; font-size: 1.4rem;"><i class="fas fa-chart-line"></i> Overall Attrition Insight</h3>
+                    <p id="exec-summary-text" style="font-size: 1.15rem; line-height: 1.6; font-weight: 500;">Loading executive summary...</p>
+                </div>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <h3>Total Employees</h3>
+                        <p class="metric-value" id="total-emp-count">-</p>
+                    </div>
+                    <div class="metric-card">
+                        <h3>Model Accuracy</h3>
+                        <p class="metric-value text-primary" id="model-accuracy">-</p>
+                    </div>
+                    <div class="metric-card">
+                        <h3>High Risk</h3>
+                        <p class="metric-value text-danger" id="high-risk-count">-</p>
+                    </div>
+                    <div class="metric-card">
+                        <h3>Medium Risk</h3>
+                        <p class="metric-value text-warning" id="medium-risk-count">-</p>
+                    </div>
+                    <div class="metric-card">
+                        <h3>Low Risk</h3>
+                        <p class="metric-value text-success" id="low-risk-count">-</p>
+                    </div>
+                    <div class="metric-card">
+                        <h3>Predicted Attrition</h3>
+                        <p class="metric-value text-danger" id="predicted-attrition-count">-</p>
+                    </div>
+                    <div class="metric-card">
+                        <h3>Retention Count</h3>
+                        <p class="metric-value text-success" id="retention-count">-</p>
+                    </div>
+                </div>
+
+                <div class="insights-panel card" style="margin-bottom: 24px;">
+                    <h3 style="margin-bottom: 16px;"><i class="fas fa-lightbulb text-warning"></i> AI Insights & Recommendations</h3>
+                    <ul id="ai-insights-list" class="insights-list" style="list-style: none; padding: 0;">
+                        <li style="padding: 12px; background: rgba(255,255,255,0.05); border-radius: 8px; margin-bottom: 8px; border-left: 4px solid var(--warning);">Loading insights...</li>
+                    </ul>
+                </div>
+
+                
+                <div class="org-xai-section" style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 32px;">
+                    <div class="card">
+                        <h3 style="margin-bottom: 16px; font-size: 1.2rem;"><i class="fas fa-question-circle text-primary"></i> Why Employees Are Leaving</h3>
+                        <ul id="org-explanations-list" style="list-style: none; padding: 0;">
+                            <li style="color: var(--text-muted);">Loading explanations...</li>
+                        </ul>
+                    </div>
+                    <div class="chart-container">
+                        <h3>Top Reasons Employees Leave</h3>
+                        <div class="chart-wrapper"><canvas id="topDriversChart"></canvas></div>
+                    </div>
+                </div>
+                
+                <div class="card dept-xai-section" style="margin-bottom: 32px;">
+                    <h3 style="margin-bottom: 16px; font-size: 1.2rem;"><i class="fas fa-building text-success"></i> Department Attrition Summaries</h3>
+                    <div id="dept-summaries-list" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px;">
+                        <!-- JS populated -->
+                    </div>
+                </div>
+
+                <div class="charts-grid" id="dynamic-charts-grid">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </div>
+
+            <!-- Upload View -->
+            <div id="upload-view" class="view-section">
+                <h1 class="page-title">Employee Dataset Analysis</h1>
+                <div class="upload-container card" style="text-align: center; padding: 60px 20px;">
+                    <div class="upload-zone" id="drop-zone" style="border: 2px dashed var(--border); border-radius: 12px; padding: 40px; cursor: pointer; transition: all 0.3s;">
+                        <i class="fas fa-cloud-upload-alt upload-icon" style="font-size: 3rem; color: var(--primary); margin-bottom: 16px;"></i>
+                        <h3 style="margin-bottom: 8px;">Drag & Drop Dataset Here</h3>
+                        <p style="color: var(--text-muted); margin-bottom: 20px;">Supported formats: .xlsx, .xls, .csv</p>
+                        <div style="margin: 20px 0; color: var(--text-muted);"><span>OR</span></div>
+                        <input type="file" id="file-input" accept=".csv, .xls, .xlsx" style="display: none;">
+                        <button class="btn primary-btn" style="margin: 0 auto; width: auto;" onclick="document.getElementById('file-input').click()">Browse File</button>
+                    </div>
+                    <div id="upload-progress-container" style="display: none; margin-top: 30px; text-align: left;">
+                        <p id="upload-status" style="margin-bottom: 10px;">Processing dataset...</p>
+                        <div class="progress-bar-bg" style="width: 100%; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden;">
+                            <div class="progress-bar-fill" id="upload-progress-bar" style="width: 0%; height: 100%; background: var(--primary); transition: width 0.3s;"></div>
+                        </div>
+                    </div>
+                    <div id="upload-success" style="display: none; margin-top: 20px; color: var(--success);">
+                        <i class="fas fa-check-circle"></i> Dataset successfully uploaded and analyzed.
+                    </div>
+                    <div id="upload-error" style="display: none; margin-top: 20px; color: var(--danger);">
+                        <i class="fas fa-exclamation-circle"></i> <span id="upload-error-text"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Directory View -->
+            <div id="directory-view" class="view-section" style="display: none;">
+                <h1 class="page-title">Employee Directory</h1>
+                <div class="directory-layout">
+                    
+                    <!-- Employee List -->
+                    <div class="employee-list-panel">
+                        <div class="list-filters">
+                            <select id="dept-filter">
+                                <option value="all">All Departments</option>
+                                <option value="Sales">Sales</option>
+                                <option value="Research & Development">R&D</option>
+                                <option value="Human Resources">HR</option>
+                            </select>
+                            <select id="risk-filter" style="margin-top: 10px;">
+                                <option value="all">All Risk Levels</option>
+                                <option value="High">High Risk</option>
+                                <option value="Medium">Medium Risk</option>
+                                <option value="Low">Low Risk</option>
+                            </select>
+                            <select id="attrition-filter" style="margin-top: 10px;">
+                                <option value="all">All Status</option>
+                                <option value="Yes">Attrition: Yes</option>
+                                <option value="No">Attrition: No</option>
+                            </select>
+                        </div>
+                        <div class="scrollable-list" id="employee-list">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Employee Details & XAI -->
+                    <div class="employee-detail-panel" id="employee-detail-panel" style="display:none;">
+                        
+                        <div class="profile-card card">
+                            <div class="profile-header">
+                                <div class="profile-avatar" id="detail-avatar"></div>
+                                <div class="profile-info">
+                                    <h2 id="detail-name">Name</h2>
+                                    <p id="detail-role">Role</p>
+                                </div>
+                            </div>
+                            <div class="profile-stats" id="profile-stats-container">
+                                <!-- Populated dynamically by JS -->
+                            </div>
+                        </div>
+
+                        <div class="prediction-card card" id="prediction-card">
+                            <h3>Attrition Prediction</h3>
+                            <div class="risk-indicator" id="risk-indicator">
+                                <div class="risk-circle" id="risk-circle">
+                                    <span id="risk-percentage">0%</span>
+                                </div>
+                                <div class="risk-label" id="risk-label">Analyzing...</div>
+                            </div>
+                        </div>
+
+                        <div class="xai-card card" style="margin-top: 20px;">
+                            <h3 style="margin-bottom: 16px;"><i class="fas fa-robot text-primary"></i> Why This Employee May Leave</h3>
+                            <ul id="why-leave-list" style="list-style: none; padding: 12px; background: rgba(239, 68, 68, 0.1); border-left: 4px solid var(--danger); border-radius: 8px; margin-bottom: 20px;">
+                            </ul>
+                            
+                            <div class="sw-container" style="margin-top: 0;">
+                                <div class="strengths">
+                                    <h4><i class="fas fa-check-circle text-success"></i> Positive Factors</h4>
+                                    <ul id="strengths-list"></ul>
+                                </div>
+                                <div class="weaknesses">
+                                    <h4><i class="fas fa-exclamation-triangle text-warning"></i> Areas of Concern</h4>
+                                    <ul id="weaknesses-list"></ul>
+                                </div>
+                            </div>
+                            
+                            <div style="margin-top: 24px; padding: 16px; background: rgba(59, 130, 246, 0.1); border-radius: 8px; border-left: 4px solid var(--primary);">
+                                <h4 style="margin-bottom: 8px;"><i class="fas fa-user-md text-primary"></i> HR Recommendation</h4>
+                                <p id="hr-recommendation" style="font-weight: 500;">Analyzing...</p>
+                            </div>
+                        </div>
+
+                    </div>
+                    <div class="employee-detail-empty" id="employee-detail-empty">
+                        <i class="fas fa-hand-pointer"></i>
+                        <p>Select an employee from the list to view their profile and predictions.</p>
+                    </div>
+
+                </div>
+            </div>
+
+        </main>
+    </div>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+    <script src="{{ url_for('static', filename='charts.js') }}"></script>
+</body>
+</html>
